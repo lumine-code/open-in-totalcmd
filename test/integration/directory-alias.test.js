@@ -1,14 +1,16 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 describe("Total Commander directory alias classification", () => {
   let directory, temporaryRoot, shellSpies, external;
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     shellSpies = {};
     for (const name of ["openPath", "openExternal", "openApplication", "showItemInFolder"])
-      shellSpies[name] = spyOn(lumine.shell, name).and.resolveTo(
+      shellSpies[name] = t.mock.method(lumine.shell, name, async () =>
         name === "openApplication" ? 17 : "",
       );
     temporaryRoot = fs.realpathSync.native(os.tmpdir());
@@ -21,7 +23,7 @@ describe("Total Commander directory alias classification", () => {
   });
   afterEach(async () => {
     await Promise.allSettled(
-      Object.values(shellSpies).flatMap((spy) => spy.calls.all().map((call) => call.returnValue)),
+      Object.values(shellSpies).flatMap((spy) => spy.mock.calls.map((call) => call.result)),
     );
     await lumine.packages.deactivatePackage("open-in-totalcmd");
     await lumine.packages.deactivatePackage("open-external");
@@ -42,33 +44,46 @@ describe("Total Commander directory alias classification", () => {
       alias = path.join(directory, "directory alias");
     fs.mkdirSync(target);
     fs.symlinkSync(target, alias, "junction");
-    expect(await external.openExternal(alias)).toBe("");
-    expect(shellSpies.openApplication).toHaveBeenCalledOnceWith("mock-totalcmd.exe", [
-      "/O",
-      "/T",
-      "/S",
-      `/L=${alias}`,
-    ]);
-    expect(shellSpies.openPath).not.toHaveBeenCalled();
+    assert.equal(await external.openExternal(alias), "");
+    assert.deepEqual(
+      shellSpies.openApplication.mock.calls.map((call) => call.arguments),
+      [["mock-totalcmd.exe", ["/O", "/T", "/S", `/L=${alias}`]]],
+    );
+    assert.equal(shellSpies.openPath.mock.callCount(), 0);
   });
   it("still falls through for a regular file without launching an application", async () => {
     const file = path.join(directory, "regular.txt");
     fs.writeFileSync(file, "regular");
-    expect(await external.openExternal(file)).toBe("");
-    expect(shellSpies.openApplication).not.toHaveBeenCalled();
-    expect(shellSpies.openPath).toHaveBeenCalledOnceWith(file);
+    assert.equal(await external.openExternal(file), "");
+    assert.equal(shellSpies.openApplication.mock.callCount(), 0);
+    assert.deepEqual(
+      shellSpies.openPath.mock.calls.map((call) => call.arguments),
+      [[file]],
+    );
   });
-  it("keeps a failed configured launch claimed instead of using a system fallback", async () => {
+  it("keeps a failed configured launch claimed instead of using a system fallback", async (t) => {
     const target = path.join(directory, "target"),
       alias = path.join(directory, "alias");
     fs.mkdirSync(target);
     fs.symlinkSync(target, alias, "junction");
-    shellSpies.openApplication.and.rejectWith(new Error("mock launch refused"));
-    const warning = spyOn(lumine.notifications, "addWarning");
-    expect(await external.openExternal(alias)).toBe("");
-    expect(warning).toHaveBeenCalledWith("Cannot open Total Commander", {
-      detail: "mock-totalcmd.exe\n\nmock launch refused",
-    });
-    expect(shellSpies.openPath).not.toHaveBeenCalled();
+    shellSpies.openApplication.mock.mockImplementation(
+      ((value) => () => {
+        return Promise.reject(value);
+      })(new Error("mock launch refused")),
+    );
+    const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
+    assert.equal(await external.openExternal(alias), "");
+    assert.ok(
+      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
+        warning.mock.calls,
+        [
+          "Cannot open Total Commander",
+          {
+            detail: "mock-totalcmd.exe\n\nmock launch refused",
+          },
+        ],
+      ),
+    );
+    assert.equal(shellSpies.openPath.mock.callCount(), 0);
   });
 });

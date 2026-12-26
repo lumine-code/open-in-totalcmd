@@ -32,7 +32,7 @@ jobs:
         run: npm run format:check
 
   integration:
-    # Run the Jasmine spec suite inside a real Lumine build; the specs exercise
+    # Run Node integration tests inside a real Lumine build; the specs exercise
     # the editor runtime (text editors, modal panels, and command dispatch).
     name: Lumine integration specs on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -45,7 +45,6 @@ jobs:
       run:
         shell: bash
     env:
-      LUMINE_JASMINE_REPORTER: list
       LUMINE_DISABLE_SHELLING_OUT_FOR_ENVIRONMENT: "true"
       LUMINE_HOME: ${{ github.workspace }}/totalcmd-home
       TEMP: ${{ github.workspace }}/totalcmd-temp
@@ -94,12 +93,12 @@ jobs:
       - name: Install spec dependency packages
         working-directory: lumine
         run: node script/install-spec-packages.js --package ../open-in-totalcmd --home "$LUMINE_HOME" --github-env "$GITHUB_ENV"
-      - name: Run the Jasmine spec suite
+      - name: Run Node integration tests
         working-directory: lumine
         timeout-minutes: 20
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
-            xvfb-run --auto-servernum npm start -- --test ../open-in-totalcmd/spec
+            xvfb-run --auto-servernum node script/test-renderer.js ../open-in-totalcmd/test/integration
           else
-            npm start -- --test ../open-in-totalcmd/spec
+            node script/test-renderer.js ../open-in-totalcmd/test/integration
           fi
