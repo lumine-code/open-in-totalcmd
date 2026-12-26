@@ -78,18 +78,16 @@ describe("open-in-totalcmd", () => {
     const directory = path.join(tempDir, "folder & 100% [model]");
     fs.mkdirSync(directory);
     assert.equal(await getHandler().openExternal(directory), 4242);
-    assert.deepEqual(
-      launch.mock.calls.map((call) => call.arguments),
-      [[exePath, ["/O", "/T", "/S", `/L=${directory}`]]],
-    );
+    assert.deepEqual(globalThis.callArgs(launch), [
+      [exePath, ["/O", "/T", "/S", `/L=${directory}`]],
+    ]);
   });
 
   it("shows files in the configured executable", async () => {
     assert.equal(await getHandler().showInFolder(tempFile), 4242);
-    assert.deepEqual(
-      launch.mock.calls.map((call) => call.arguments),
-      [[exePath, ["/O", "/T", "/S", "/A", "/P", `/L=${tempFile}`]]],
-    );
+    assert.deepEqual(globalThis.callArgs(launch), [
+      [exePath, ["/O", "/T", "/S", "/A", "/P", `/L=${tempFile}`]],
+    ]);
   });
 
   for (const [operation, target, fallback] of [
@@ -106,17 +104,14 @@ describe("open-in-totalcmd", () => {
       const systemFallback = shellSpies[fallback];
       assert.equal(await openExternalModule[operation](target()), "");
       assert.equal(launch.mock.callCount(), 1);
-      assert.deepEqual(
-        warning.mock.calls.map((call) => call.arguments),
+      assert.deepEqual(globalThis.callArgs(warning), [
         [
-          [
-            "Cannot open Total Commander",
-            {
-              detail: `${exePath}\n\nExecutable not found`,
-            },
-          ],
+          "Cannot open Total Commander",
+          {
+            detail: `${exePath}\n\nExecutable not found`,
+          },
         ],
-      );
+      ]);
       assert.equal(systemFallback.mock.callCount(), 0);
     });
   }

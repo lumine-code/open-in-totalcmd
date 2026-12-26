@@ -69,10 +69,9 @@ describe("Total Commander pending executable targets", () => {
     release();
     await pending;
 
-    assert.deepEqual(
-      launch.mock.calls.map((call) => call.arguments),
-      [[firstExecutable, ["/O", "/T", "/S", `/L=${scratch}`]]],
-    );
+    assert.deepEqual(globalThis.callArgs(launch), [
+      [firstExecutable, ["/O", "/T", "/S", `/L=${scratch}`]],
+    ]);
     assert.equal(lumine.shell.openPath.mock.callCount(), 0);
   });
 
@@ -91,17 +90,14 @@ describe("Total Commander pending executable targets", () => {
     await pending;
 
     assert.equal(launch.mock.calls.at(-1).arguments[0], firstExecutable);
-    assert.deepEqual(
-      warning.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(warning), [
       [
-        [
-          "Cannot open Total Commander",
-          {
-            detail: `${firstExecutable}\n\nowned launch refusal`,
-          },
-        ],
+        "Cannot open Total Commander",
+        {
+          detail: `${firstExecutable}\n\nowned launch refusal`,
+        },
       ],
-    );
+    ]);
     assert.equal(lumine.shell.showItemInFolder.mock.callCount(), 0);
   });
 
@@ -110,12 +106,9 @@ describe("Total Commander pending executable targets", () => {
     lumine.config.set("open-in-totalcmd.path", nextExecutable);
     await service.openExternal(scratch);
 
-    assert.deepEqual(
-      launch.mock.calls.map((call) => call.arguments),
-      [
-        [firstExecutable, ["/O", "/T", "/S", `/L=${scratch}`]],
-        [nextExecutable, ["/O", "/T", "/S", `/L=${scratch}`]],
-      ],
-    );
+    assert.deepEqual(globalThis.callArgs(launch), [
+      [firstExecutable, ["/O", "/T", "/S", `/L=${scratch}`]],
+      [nextExecutable, ["/O", "/T", "/S", `/L=${scratch}`]],
+    ]);
   });
 });

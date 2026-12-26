@@ -1,6 +1,5 @@
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -45,10 +44,9 @@ describe("Total Commander directory alias classification", () => {
     fs.mkdirSync(target);
     fs.symlinkSync(target, alias, "junction");
     assert.equal(await external.openExternal(alias), "");
-    assert.deepEqual(
-      shellSpies.openApplication.mock.calls.map((call) => call.arguments),
-      [["mock-totalcmd.exe", ["/O", "/T", "/S", `/L=${alias}`]]],
-    );
+    assert.deepEqual(globalThis.callArgs(shellSpies.openApplication), [
+      ["mock-totalcmd.exe", ["/O", "/T", "/S", `/L=${alias}`]],
+    ]);
     assert.equal(shellSpies.openPath.mock.callCount(), 0);
   });
   it("still falls through for a regular file without launching an application", async () => {
@@ -56,10 +54,7 @@ describe("Total Commander directory alias classification", () => {
     fs.writeFileSync(file, "regular");
     assert.equal(await external.openExternal(file), "");
     assert.equal(shellSpies.openApplication.mock.callCount(), 0);
-    assert.deepEqual(
-      shellSpies.openPath.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(shellSpies.openPath), [[file]]);
   });
   it("keeps a failed configured launch claimed instead of using a system fallback", async (t) => {
     const target = path.join(directory, "target"),
@@ -73,17 +68,9 @@ describe("Total Commander directory alias classification", () => {
     );
     const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
     assert.equal(await external.openExternal(alias), "");
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        warning.mock.calls,
-        [
-          "Cannot open Total Commander",
-          {
-            detail: "mock-totalcmd.exe\n\nmock launch refused",
-          },
-        ],
-      ),
-    );
+    globalThis.assertCalledWith(warning, "Cannot open Total Commander", {
+      detail: "mock-totalcmd.exe\n\nmock launch refused",
+    });
     assert.equal(shellSpies.openPath.mock.callCount(), 0);
   });
 });
