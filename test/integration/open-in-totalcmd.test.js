@@ -96,9 +96,7 @@ describe("open-in-totalcmd", () => {
   ]) {
     it(`reports a failed ${operation} launch and keeps the request claimed`, async (t) => {
       launch.mock.mockImplementation(
-        ((value) => () => {
-          return Promise.reject(value);
-        })(new Error("Executable not found")),
+        globalThis.mockResult.reject(new Error("Executable not found")),
       );
       const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
       const systemFallback = shellSpies[fallback];

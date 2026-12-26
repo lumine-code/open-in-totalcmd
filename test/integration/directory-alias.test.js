@@ -62,9 +62,7 @@ describe("Total Commander directory alias classification", () => {
     fs.mkdirSync(target);
     fs.symlinkSync(target, alias, "junction");
     shellSpies.openApplication.mock.mockImplementation(
-      ((value) => () => {
-        return Promise.reject(value);
-      })(new Error("mock launch refused")),
+      globalThis.mockResult.reject(new Error("mock launch refused")),
     );
     const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
     assert.equal(await external.openExternal(alias), "");

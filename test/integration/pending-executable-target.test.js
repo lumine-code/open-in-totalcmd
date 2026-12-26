@@ -78,9 +78,7 @@ describe("Total Commander pending executable targets", () => {
   it("reports the executable that failed after the setting changes", async (t) => {
     let rejectLaunch;
     launch.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(new Promise((_, reject) => (rejectLaunch = reject))),
+      globalThis.mockResult.value(new Promise((_, reject) => (rejectLaunch = reject))),
     );
     const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
     pending = service.showInFolder(scratch);
